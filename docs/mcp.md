@@ -1133,6 +1133,28 @@ over MCP. With `--story v3` (the default) one standoff is patterned 2 × 2 in th
 Pattern dialog with spacings from the parameters, and width and wall are then changed in the
 Parameters dialog. `record_ui.sh` records it and draws the pointer and the captions.
 
+## Equal-sided rectangles
+
+The `execute` and `batch` tools accept `equal: true` on `sketch.rectangle.two_point`,
+`sketch.rectangle.center`, `sketch.rectangle.three_point` and `sketch.rectangle.rounded`.
+The option defaults to false. The command creates a square and keeps adjacent straight sides equal,
+so one side dimension can size the square later.
+
+For example, `sketch.rectangle.two_point` with
+`{"p0":[0,0],"p1":[20,10],"equal":true}` creates a 20 × 20 square.
+Two-point and rounded rectangles use the larger extent from the first point.
+Center rectangles use twice the larger center-to-corner offset for their side length.
+Three-point rectangles keep the first edge and use the third point to choose the side.
+Rounded rectangles square the outline before checking the radius. Referenced points and
+expression coordinates retain their constraints; incompatible constraints fail atomically.
+Two-point and center rectangles also accept `rotatable: true`, which keeps only the bottom side
+horizontal instead of locking all four sides to the axes. Combine this with `equal: true` to
+keep the sides equal; delete that single Horizontal constraint to let the square turn.
+
+The interactive tools use the existing Shift action when `sketch_square_rectangles` is enabled.
+For Two-Point, Center and Rounded Rectangles, typing one width or height while holding Shift
+keeps the square after release. Typing both sizes overrides the square action.
+
 ## A typical session
 
 ```text
@@ -1159,3 +1181,19 @@ The tests in `crates/mcp/src/tests.rs` run sessions like this (box → fillet �
 batch rollback, hostile arguments) and check the results only through MCP.
 
 For a compact sheet-metal flat pattern, call `execute {command: "sheet.flat_pattern", params: {summary: true}}`. The result keeps the size, bends and `cutout_shapes`, returns `outline_shapes` (circles, lines and arcs (free-form outlines fitted within 0.001 mm)), and omits the duplicate outline and cut-out point lists. Pockets keep their depth and shape data. The default reply is unchanged.
+
+## Trace canvas regions with independent tolerances
+
+`canvas.to_sketch` accepts `regions` when selected regions need different colour
+tolerances. Each entry supplies a canvas-plane point in millimetres and a tolerance
+from 0 to 100. Supply one to 64 entries. The command creates one sketch from their
+union. For example:
+
+```json
+{"canvas": "Logo", "regions": [{"at": [10, 5], "tolerance": 12}, {"at": [25, 5], "tolerance": 30}]}
+```
+
+Do not combine `regions` with `at` or the top-level `tolerance`. Existing single-point
+and point-list `at` calls keep their global tolerance and existing behaviour. The
+working resolution remains 512 pixels on the longest side. Programmatic calls do
+not open the Trace Region card.
