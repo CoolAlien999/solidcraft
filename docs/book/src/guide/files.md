@@ -685,6 +685,13 @@ Repeated picks in the same source region do not create duplicate entries.
 Each selected region has its own tolerance. Select a region row to make it active,
 then adjust the tolerance slider. Values for the other regions stay unchanged. Additional Ctrl-clicked regions start
 at the standard 20% tolerance.
+Hold **Alt** (**Option** on macOS) and turn the wheel over the image to adjust
+the active region. Slow turns make hundredth-of-a-percent steps; faster turns
+cover more tolerance, then return to fine adjustment as you slow down or pause.
+Other regions keep their values. Ordinary wheel navigation remains available
+without that modifier. Fine tolerance steps do not guarantee single-pixel changes:
+connected colour regions can still join abruptly at a threshold.
+
 **Remove** removes that region from the pending trace. **Trace** creates one sketch
 from the union of the selected regions. Cancel closes the card without tracing.
 
