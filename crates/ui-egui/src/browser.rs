@@ -3005,6 +3005,7 @@ pub struct CanvasPanel {
     pub(crate) trace_tolerances: Vec<f64>,
     /// Trace Region: the row whose tolerance the slider edits.
     pub(crate) trace_active: Option<usize>,
+    pub(crate) trace_preview: std::sync::Arc<std::sync::Mutex<crate::browser_canvas::TracePreview>>,
     /// Undo depth when the panel opened.
     pub(crate) depth: usize,
     pub a: [f64; 2],
@@ -3041,6 +3042,7 @@ impl CanvasPanel {
             tolerance: 20.0,
             trace_tolerances: Vec::new(),
             trace_active: None,
+            trace_preview: Default::default(),
             depth: app.session.undo.len(),
             a,
             b,
