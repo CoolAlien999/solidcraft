@@ -676,8 +676,11 @@ or Ctrl+W) still asks **Save changes to <name>?**, and **Don't Save** drops its 
 
 ## Canvas to Sketch: independent region tolerances
 
-Open **Trace Region** from a canvas context menu. Click a shape, then Ctrl-click
-additional shapes. A plain click starts a new selection, as before.
+Open **Trace Region** from a canvas context menu. Click a shape to select its region.
+A plain click keeps existing regions: it activates a matching region or adds a new one.
+The toggle modifier shown in the card (Ctrl on Windows and Linux) adds an unselected
+region or removes a matching region. Shift follows the existing selection settings.
+Repeated picks in the same source region do not create duplicate entries.
 
 Each selected region has its own tolerance. Select a region row to make it active,
 then adjust the tolerance slider. Values for the other regions stay unchanged. Additional Ctrl-clicked regions start
