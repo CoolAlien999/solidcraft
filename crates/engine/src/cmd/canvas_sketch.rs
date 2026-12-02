@@ -100,7 +100,10 @@ fn to_sketch(s: &mut Session, p: &Value) -> Result<Value> {
             (ink, t)
         }
     };
-    let opts = Opts { threshold, ..Opts::default() };
+    // Explicit region selections retain deliberately chosen small outlines and holes.
+    // Legacy `at` calls and automatic tracing keep their existing speck filtering.
+    let min_area = if p.get("regions").is_some_and(|value| !value.is_null()) { 0.0 } else { Opts::default().min_area };
+    let opts = Opts { threshold, min_area, ..Opts::default() };
     let loops = trace(&ink, w, h, &opts);
     if loops.is_empty() {
         return Err(bad(
@@ -1015,6 +1018,43 @@ mod tests {
         assert_eq!(old_kind, serde_json::to_value(&reopened.doc.feature(old_id).unwrap().kind).unwrap());
         assert_eq!(old_areas, areas(&reopened, &legacy));
         assert_eq!(areas(&s, &independent), areas(&reopened, &independent));
+    }
+
+    #[test]
+    fn selected_small_dot_and_hole_survive_the_automatic_speck_threshold() {
+        // One 200 x 200 square with a 6 x 6 hole, and one detached 6 x 6 dot.
+        // Each detail has 36 source pixels, below the old relative threshold of
+        // 0.0004 * 1000 * 500 = 200 pixels, but is an intentional selection/detail.
+        let mut img = image::RgbaImage::from_pixel(1000, 500, image::Rgba([255, 255, 255, 255]));
+        for (x, y, pixel) in img.enumerate_pixels_mut() {
+            if ((100..300).contains(&x) && (100..300).contains(&y) && !((180..186).contains(&x) && (180..186).contains(&y)))
+                || ((500..506).contains(&x) && (100..106).contains(&y))
+            {
+                *pixel = image::Rgba([0, 0, 0, 255]);
+            }
+        }
+        let mut png = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let mut session = crate::Session::default();
+        session.execute("canvas.insert", &json!({"path": crate::tests::image_file(png.get_ref()), "width": 1000})).unwrap();
+        let canvas = session.doc.canvases.last().unwrap();
+        let prepared = super::PreparedTrace::with_resolution(canvas.bytes(), 1000).unwrap();
+        let placement = super::TracePlacement::new(canvas, None, prepared.dimensions());
+        let points: Vec<_> = [(150.0, 150.0), (502.0, 102.0)]
+            .into_iter()
+            .map(|(x, y)| {
+                let p = placement.point(super::Vec2::new(x, y));
+                json!({"at": [p.x, p.y], "tolerance": 0})
+            })
+            .collect();
+        // The same 36-pixel details stay below the legacy 200-pixel speck threshold.
+        let legacy_points: Vec<_> = points.iter().map(|region| region["at"].clone()).collect();
+        let legacy = session.execute("canvas.to_sketch", &json!({"at": legacy_points, "tolerance": 0, "resolution": 1000})).unwrap();
+        assert_eq!(legacy["outlines"], 1);
+        assert_eq!(legacy["holes"], 0);
+        let result = session.execute("canvas.to_sketch", &json!({"regions": points, "resolution": 1000})).unwrap();
+        assert_eq!(result["outlines"], 2);
+        assert_eq!(result["holes"], 1);
     }
 
     #[test]

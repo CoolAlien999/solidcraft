@@ -706,9 +706,12 @@ reserved, so the slider stays in place. The region list grows vertically within
 the workspace and then scrolls. **Remove** buttons stay aligned on the right.
 
 The preview shows connected selected pixels at the chosen working resolution.
-The final outline also applies the existing smoothing and small-outline filtering,
-so tiny coloured details may not produce separate curves. If the preview cannot
-be prepared, the card reports the problem; **Trace** still checks the image.
+Explicitly selected regions retain small components and holes that the relative
+speck-area filter previously discarded. Sampling, the existing absolute area floor,
+smoothing and curve fitting still apply, so not every tiny or subpixel detail is
+guaranteed. Legacy `at` calls and automatic tracing keep their previous filter.
+If the preview cannot be prepared, the card reports the problem; **Trace** still
+checks the image.
 Regions and preview colours are transient tool options. Created sketch geometry
 is saved normally.
 
